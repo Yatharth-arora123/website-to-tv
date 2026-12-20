@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [1.0.2] - 2026-12-20
 
 ### Fixed
-- **`references/spatial-navigation.md`**: Lowered the perpendicular-overlap tie-breaker from `0.25 * |centerOffset|` to `0.08 * |centerOffset|` in `findNextFocusable` so primary-axis gap (`dMain`) always dominates. Prevents `ArrowDown` on stacked login/search forms from skipping narrow left-aligned checkboxes or compact Submit buttons directly below wide text inputs.
+- **`references/spatial-navigation.md`**: Kept `0.25 * |centerOffset|` for horizontal overlap (preserving same-row preference) and switched overlapping vertical candidates (`up`/`down`) to lexicographic `(dMain, |centerOffset|)` ordering so narrow stacked form controls (e.g., a `48px` checkbox under a `720px` input) are never skipped in either direction while aligned grid cards still win ties.
 - **`references/testing-without-tv.md`**: Added stacked login/search form traversal case to the remote key mapping test matrix.
 
 ## [1.0.1] - 2026-12-20
