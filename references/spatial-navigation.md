@@ -70,7 +70,7 @@ For direction `dir ∈ {up, down, left, right}`, source rect `S`, and candidate 
    - `up`: `C.centerY < S.centerY` and `C.bottom <= S.bottom - 1`
 2. **Primary & Secondary Axis Distance**:
    - Primary (`dMain`): gap along the movement axis (clamped `>= 0` when edges slightly overlap).
-   - Secondary (`dCross`): when rectangles overlap on the perpendicular axis, use a light tie-breaker (`0.25 * |centerOffset|`) so centered neighbors win; otherwise use the perpendicular gap between nearest edges.
+   - Secondary (`dCross`): when rectangles overlap on the perpendicular axis, use a **very light** tie-breaker (`0.08 * |centerOffset|`) so `dMain` always dominates and vertically stacked form controls (such as a narrow left-aligned checkbox or compact Submit button directly under a wide text input) are never skipped in favor of a wider button further down; otherwise use the perpendicular gap between nearest edges.
 3. **Scoring Formula** (lower is better):
 
    ```text
@@ -80,7 +80,8 @@ For direction `dir ∈ {up, down, left, right}`, source rect `S`, and candidate 
 
    Why weight `dCross` higher (`2.5x`) and apply an overlap bonus?
    - Moving **Right** along a carousel prefers the next card in the **same row** even if a card in another row is diagonally closer.
-   - Moving **Down** from a wide button prefers a card aligned directly beneath it instead of jumping sideways to a narrower neighbor.
+   - Moving **Down** from a wide input or button prefers the control **immediately below it** (even if narrower/left-aligned, like a "Remember me" checkbox or Submit button) without jumping past it to a wider footer button.
+   - Moving **Down** across a grid still prefers the card aligned directly beneath when multiple candidates share the same row.
 
 ### Reference Implementation (Zero Dependencies)
 
@@ -117,7 +118,7 @@ function findNextFocusable(current, dir, root = document) {
         : Math.max(0, s.left - c.right);
       overlap = Math.max(0, Math.min(s.bottom, c.bottom) - Math.max(s.top, c.top));
       dCross = overlap > 0
-        ? Math.abs(ccy - scy) * 0.25
+        ? Math.abs(ccy - scy) * 0.08
         : Math.min(Math.abs(c.top - s.bottom), Math.abs(s.top - c.bottom));
     } else {
       dMain = dir === 'down'
@@ -125,7 +126,7 @@ function findNextFocusable(current, dir, root = document) {
         : Math.max(0, s.top - c.bottom);
       overlap = Math.max(0, Math.min(s.right, c.right) - Math.max(s.left, c.left));
       dCross = overlap > 0
-        ? Math.abs(ccx - scx) * 0.25
+        ? Math.abs(ccx - scx) * 0.08
         : Math.min(Math.abs(c.left - s.right), Math.abs(s.left - c.right));
     }
 
