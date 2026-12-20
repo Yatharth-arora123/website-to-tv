@@ -1,0 +1,307 @@
+/*
+ * tv-safe.css — Zero-dependency 10-foot Smart TV CSS baseline
+ * License: MIT
+ *
+ * Provides:
+ *   1. Overscan safe-area insets (~5% / 96px x 54px at 1920x1080; 48dp x 27dp equivalent)
+ *   2. High-contrast dual-ring focus indicators (>= 3px, >= 3:1 over light & dark artwork)
+ *   3. Smooth scroll behavior honoring prefers-reduced-motion & safe scroll-padding
+ *   4. Hiding pointer-only chrome, scrollbars, and hover UI when TV / idle mode is active
+ *   5. Fullscreen video surface and virtual cursor reticle styles
+ */
+
+:root {
+  /* Overscan safe insets (5% TV-safe guideline, capped for 1920x1080).
+   * Static viewport-unit fallbacks keep Chromium < 79 (older Tizen/webOS TVs) safe;
+   * @supports upgrades the tokens to clamp() without causing invalid-at-computed-value-time. */
+  --tv-safe-x: 5vw;
+  --tv-safe-y: 5vh;
+
+  /* Sticky header offset used for scroll-padding so focused cards are never occluded */
+  --tv-header-offset: 80px;
+
+  /* Focus ring tokens — bright inner ring + dark outer halo for universal contrast */
+  --tv-focus-width: 4px;
+  --tv-focus-offset: 3px;
+  --tv-focus-color: #ffffff;
+  --tv-focus-halo: rgba(0, 0, 0, 0.88);
+  --tv-focus-accent: #ffd43b;
+
+  /* TV readability & target minimums */
+  --tv-min-body-size: 20px;
+  --tv-min-target-size: 48px;
+
+  /* Smooth transitions */
+  --tv-transition-fast: 140ms ease-out;
+}
+
+@supports (padding: clamp(16px, 5vh, 54px)) {
+  :root {
+    --tv-safe-x: clamp(24px, 5vw, 96px);
+    --tv-safe-y: clamp(16px, 5vh, 54px);
+  }
+}
+
+/* Base scrolling & safe scroll margins */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--tv-safe-y) + var(--tv-header-offset));
+  scroll-padding-bottom: var(--tv-safe-y);
+  scroll-padding-left: var(--tv-safe-x);
+  scroll-padding-right: var(--tv-safe-x);
+  overscroll-behavior: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .tv-focusable,
+  .tv-card,
+  .tv-auto-hide,
+  .tv-virtual-cursor,
+  [data-tv-focused="true"] {
+    transition: none !important;
+  }
+
+  /* Keep .tv-virtual-cursor transform intact because it uses translate(-50%, -50%) for centering */
+  .tv-focusable,
+  .tv-card,
+  [data-tv-focused="true"] {
+    transform: none !important;
+  }
+}
+
+/* Keep essential TV layouts readable and free of accidental horizontal page overflow */
+body.tv-mode {
+  margin: 0;
+  /* Static fallback before max() for Chromium < 79 */
+  font-size: var(--tv-min-body-size);
+  font-size: max(var(--tv-min-body-size), 1rem);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Re-enable text selection inside editable inputs */
+body.tv-mode input,
+body.tv-mode textarea,
+body.tv-mode [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Overscan safe-area container */
+.tv-safe-area {
+  box-sizing: border-box;
+  padding-top: var(--tv-safe-y);
+  padding-bottom: var(--tv-safe-y);
+  padding-left: var(--tv-safe-x);
+  padding-right: var(--tv-safe-x);
+}
+
+/* Optional horizontal-only safe container for full-bleed scrolling shelves */
+.tv-safe-x {
+  box-sizing: border-box;
+  padding-left: var(--tv-safe-x);
+  padding-right: var(--tv-safe-x);
+}
+
+/* Minimum comfortable hit area for TV buttons & links.
+ * Note: inline <a> elements ignore min-width/min-height unless displayed as inline-block/flex. */
+body.tv-mode a,
+body.tv-mode button,
+body.tv-mode [role="button"],
+body.tv-mode [role="tab"],
+body.tv-mode [role="menuitem"] {
+  min-width: var(--tv-min-target-size);
+  min-height: var(--tv-min-target-size);
+}
+
+/* High-contrast dual-ring focus indicator (>= 3px, visible over light & dark imagery).
+ * Split :focus-visible into its own rule block so Chromium < 86 never drops the entire rule.
+ * Avoid setting position: relative globally so fixed/absolute/sticky controls keep their layout;
+ * static cards can opt into position: relative if they need to stack above siblings on focus. */
+body.tv-mode :focus-visible {
+  outline: var(--tv-focus-width) solid var(--tv-focus-color) !important;
+  outline-offset: var(--tv-focus-offset) !important;
+  box-shadow:
+    0 0 0 calc(var(--tv-focus-offset) + var(--tv-focus-width) + 2px) var(--tv-focus-halo),
+    0 12px 28px rgba(0, 0, 0, 0.45) !important;
+  z-index: 10;
+}
+
+body.tv-mode .tv-focused,
+body.tv-mode [data-tv-focused="true"] {
+  outline: var(--tv-focus-width) solid var(--tv-focus-color) !important;
+  outline-offset: var(--tv-focus-offset) !important;
+  box-shadow:
+    0 0 0 calc(var(--tv-focus-offset) + var(--tv-focus-width) + 2px) var(--tv-focus-halo),
+    0 12px 28px rgba(0, 0, 0, 0.45) !important;
+  z-index: 10;
+}
+
+/* High-visibility accent variant for text inputs & primary CTAs (separate blocks for Chromium < 86) */
+body.tv-mode input:focus-visible,
+body.tv-mode textarea:focus-visible,
+body.tv-mode select:focus-visible,
+body.tv-mode .tv-focus-accent:focus-visible {
+  outline-color: var(--tv-focus-accent) !important;
+}
+
+body.tv-mode .tv-focus-accent.tv-focused,
+body.tv-mode .tv-focus-accent[data-tv-focused="true"] {
+  outline-color: var(--tv-focus-accent) !important;
+}
+
+/* Remove ambiguous default mouse-click focus rings only when spatial nav manages focus
+ * (Chromium < 86 ignores this selector safely rather than stripping focus rings) */
+body.tv-mode :focus:not(:focus-visible):not(.tv-focused):not([data-tv-focused="true"]) {
+  outline: none;
+}
+
+/* Optional subtle scale for media cards when focused.
+ * Omit permanent will-change: transform on idle cards to conserve TV GPU memory. */
+.tv-card {
+  transition: transform var(--tv-transition-fast), box-shadow var(--tv-transition-fast);
+}
+
+.tv-card:focus-visible {
+  transform: scale(1.04);
+}
+
+.tv-card.tv-focused,
+.tv-card[data-tv-focused="true"] {
+  transform: scale(1.04);
+}
+
+/* Suppress distracting desktop scrollbars while keeping programmatic scrolling intact */
+body.tv-mode,
+body.tv-mode .tv-scroll-row {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+body.tv-mode::-webkit-scrollbar,
+body.tv-mode .tv-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide pointer-only chrome (e.g., download badges, share buttons, drag handles) in TV mode */
+body.tv-mode .tv-hide-on-tv,
+body.tv-mode [data-tv-hidden="true"] {
+  display: none !important;
+}
+
+/* Fade out idle HUD/player chrome & OS mouse cursor when inactive */
+body.tv-idle,
+body.tv-idle * {
+  cursor: none !important;
+}
+
+body.tv-idle .tv-auto-hide {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 260ms ease-out;
+}
+
+.tv-auto-hide {
+  opacity: 1;
+  transition: opacity 160ms ease-in;
+}
+
+/* Fullscreen video stage (separate rule blocks for older TV WebView engines) */
+video:fullscreen {
+  width: 100vw !important;
+  height: 100vh !important;
+  object-fit: contain;
+  background-color: #000000;
+}
+
+video:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  object-fit: contain;
+  background-color: #000000;
+}
+
+.tv-fullscreen-stage {
+  width: 100vw !important;
+  height: 100vh !important;
+  object-fit: contain;
+  background-color: #000000;
+}
+
+/* Virtual cursor reticle (non-interactive overlay controlled via D-pad) */
+.tv-virtual-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid var(--tv-focus-color);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 2px var(--tv-focus-halo), 0 4px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 2147483647;
+  transition: transform 60ms linear;
+}
+
+.tv-virtual-cursor::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tv-focus-accent);
+  transform: translate(-50%, -50%);
+}
+
+/* Optional non-blocking visual overscan debug guide (toggle during 1920x1080 audits only) */
+body.tv-debug-overscan::before {
+  content: "";
+  position: fixed;
+  /* Static longhand fallbacks before inset for Chromium < 87 */
+  top: var(--tv-safe-y);
+  right: var(--tv-safe-x);
+  bottom: var(--tv-safe-y);
+  left: var(--tv-safe-x);
+  inset: var(--tv-safe-y) var(--tv-safe-x);
+  border: 2px dashed rgba(255, 212, 59, 0.85);
+  box-shadow: 0 0 0 9999px rgba(255, 0, 0, 0.14);
+  pointer-events: none;
+  z-index: 2147483646;
+}
+
+/* Keep focusable elements inside a clean stacking context when modal dialogs open
+ * (separate rule blocks so older engines that ignore ::backdrop still apply .tv-modal-backdrop) */
+dialog[open]::backdrop {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.tv-modal-backdrop {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+/* Small status toast for blocked popups, cursor-mode toggle, or media HUD feedback */
+.tv-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tv-safe-y) + 16px);
+  transform: translateX(-50%);
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: rgba(18, 18, 18, 0.94);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  font-size: 20px;
+  line-height: 1.2;
+  pointer-events: none;
+  z-index: 2147483645;
+}
