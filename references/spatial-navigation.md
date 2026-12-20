@@ -70,17 +70,25 @@ For direction `dir ∈ {up, down, left, right}`, source rect `S`, and candidate 
    - `up`: `C.centerY < S.centerY` and `C.bottom <= S.bottom - 1`
 2. **Primary & Secondary Axis Distance**:
    - Primary (`dMain`): gap along the movement axis (clamped `>= 0` when edges slightly overlap).
-   - Secondary (`dCross`): when rectangles overlap on the perpendicular axis, use a light tie-breaker (`0.25 * |centerOffset|`) so centered neighbors win; otherwise use the perpendicular gap between nearest edges.
+   - Secondary (`dCross`):
+     - For **horizontal** movement (`left`/`right`), when rectangles overlap vertically, keep a `0.25 * |centerOffset|` tie-breaker so same-row controls beat diagonally closer neighbors in another row.
+     - For **vertical** movement (`up`/`down`), when rectangles overlap horizontally, **compare primary-axis gap (`dMain`) first**, using `|centerOffset|` only to break ties at equal `dMain` (e.g., two cards in the same row). This guarantees stacked form controls (even a narrow `48px` checkbox under a `720px` input) are never skipped in either direction (`Down` or `Up`).
+     - When rectangles do **not** overlap on the perpendicular axis, use the perpendicular gap between nearest edges.
 3. **Scoring Formula** (lower is better):
 
    ```text
-   overlapBonus = (perpendicularOverlap > 0) ? 0.5 : 1.0
-   score = (dMain + 2.5 * dCross) * overlapBonus
+   Horizontal or non-overlapping:
+     overlapBonus = (perpendicularOverlap > 0) ? 0.5 : 1.0
+     score = (dMain + 2.5 * dCross) * overlapBonus
+
+   Vertical with horizontal overlap (up / down):
+     primary   = dMain          // nearest row/control ALWAYS wins
+     secondary = |centerOffset| // aligned grid card wins ties
    ```
 
-   Why weight `dCross` higher (`2.5x`) and apply an overlap bonus?
-   - Moving **Right** along a carousel prefers the next card in the **same row** even if a card in another row is diagonally closer.
-   - Moving **Down** from a wide button prefers a card aligned directly beneath it instead of jumping sideways to a narrower neighbor.
+   Why split horizontal vs. vertical overlapping rules?
+   - Moving **Right** along a carousel prefers the next card in the **same row** even if a slightly offset card below overlaps vertically by a few pixels.
+   - Moving **Down** or **Up** in a form always visits the control **immediately adjacent** (even if narrower/left-aligned under a `720px`+ input), while still picking the aligned grid card when multiple cards share the same row.
 
 ### Reference Implementation (Zero Dependencies)
 
@@ -95,7 +103,9 @@ function findNextFocusable(current, dir, root = document) {
     .filter((el) => el !== current && isFocusableVisible(el, styleCache));
 
   let best = null;
-  let bestScore = Infinity;
+  let bestTier = Infinity;      // 0 = vertical overlap, 1 = other
+  let bestPrimary = Infinity;   // dMain for tier 0; weighted score for tier 1
+  let bestSecondary = Infinity; // |centerOffset| tie-breaker
 
   for (const el of candidates) {
     const c = el.getBoundingClientRect();
@@ -110,6 +120,9 @@ function findNextFocusable(current, dir, root = document) {
     let dMain = 0;
     let dCross = 0;
     let overlap = 0;
+    let tier = 1;
+    let primary = Infinity;
+    let secondary = 0;
 
     if (dir === 'right' || dir === 'left') {
       dMain = dir === 'right'
@@ -119,21 +132,35 @@ function findNextFocusable(current, dir, root = document) {
       dCross = overlap > 0
         ? Math.abs(ccy - scy) * 0.25
         : Math.min(Math.abs(c.top - s.bottom), Math.abs(s.top - c.bottom));
+      const weight = overlap > 0 ? 0.5 : 1.0;
+      primary = (dMain + 2.5 * dCross) * weight;
+      secondary = Math.abs(ccy - scy);
     } else {
       dMain = dir === 'down'
         ? Math.max(0, c.top - s.bottom)
         : Math.max(0, s.top - c.bottom);
       overlap = Math.max(0, Math.min(s.right, c.right) - Math.max(s.left, c.left));
-      dCross = overlap > 0
-        ? Math.abs(ccx - scx) * 0.25
-        : Math.min(Math.abs(c.left - s.right), Math.abs(s.left - c.right));
+      if (overlap > 0) {
+        // Overlapping vertical candidates beat non-overlapping; nearest dMain wins
+        // regardless of input width, with |centerOffset| breaking same-row ties.
+        tier = 0;
+        primary = dMain;
+        secondary = Math.abs(ccx - scx);
+      } else {
+        dCross = Math.min(Math.abs(c.left - s.right), Math.abs(s.left - c.right));
+        primary = dMain + 2.5 * dCross;
+        secondary = Math.abs(ccx - scx);
+      }
     }
 
-    const weight = overlap > 0 ? 0.5 : 1.0;
-    const score = (dMain + 2.5 * dCross) * weight;
-
-    if (score < bestScore) {
-      bestScore = score;
+    if (
+      tier < bestTier ||
+      (tier === bestTier && primary < bestPrimary) ||
+      (tier === bestTier && primary === bestPrimary && secondary < bestSecondary)
+    ) {
+      bestTier = tier;
+      bestPrimary = primary;
+      bestSecondary = secondary;
       best = el;
     }
   }

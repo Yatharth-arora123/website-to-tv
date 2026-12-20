@@ -142,6 +142,7 @@ Write fast, zero-emulator unit tests (JVM/JUnit for Android TV; Vitest/Jest/Node
 
 ### Remote Key Mapping
 - Maps D-pad Up/Down/Left/Right and `DPAD_CENTER`/`Enter`.
+- **Stacked login/search form traversal**: pressing `ArrowDown` from a wide `<input type="password">` reaches a narrower left-aligned checkbox and Submit button without skipping straight to a wider Cancel/footer link.
 - Maps `Play/Pause`, `Play`, `Pause`, `Rewind`, `FastForward`, `Stop`.
 - Skips fallback when the page already handled the event (`defaultPrevented`).
 - Debounces rapid Play/Pause repeats while allowing smooth seek stepping.

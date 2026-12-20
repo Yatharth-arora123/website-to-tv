@@ -4,7 +4,7 @@ description: Convert, wrap, harden, and verify a website for Smart TV 10-foot vi
 license: MIT
 compatibility: "Agent Skills specification; works with Antigravity, Claude Code, Cursor, Codex, and compatible coding agents. Zero runtime dependencies."
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Website to TV
