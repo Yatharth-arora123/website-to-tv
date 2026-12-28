@@ -129,11 +129,10 @@ Summary overview — read [references/platform-matrix.md](references/platform-ma
 
 ## Safety & Compliance Rules
 
-1. **No CAPTCHA / anti-bot bypass**: Never bypass, solve, auto-click, wait out programmatically, proxy-strip, or spoof CAPTCHAs, Cloudflare Turnstile, or anti-bot verification gates. When a legitimate site presents a one-time challenge, let the user complete it manually via the virtual cursor and persist the resulting session cookie in the wrapper's standard cookie store.
-2. **No hard-coded secrets or private LAN IPs**: Never embed API keys, tokens, credentials, local machine paths, or private LAN IP addresses in published wrappers, configs, or logs. Use runtime configuration and placeholders (`<TV_IP>`).
-3. **No unsolicited external popups**: Fail closed on unknown external popups, redirects, and non-HTTP(S) intent schemes.
-4. **Authorized targets only**: Only build wrappers for websites the user owns or is authorized to access/display, and respect site terms, DRM, and copyright protections.
-5. **Permission-gated device testing**: Never scan a LAN, pair with, install onto, or modify a real TV without explicit user confirmation for that specific action and device.
+1. **No hard-coded secrets or private LAN IPs**: Never embed API keys, tokens, credentials, local machine paths, or private LAN IP addresses in published wrappers, configs, or logs. Use runtime configuration and placeholders (`<TV_IP>`).
+2. **No unsolicited external popups**: Fail closed on unknown external popups, redirects, and non-HTTP(S) intent schemes.
+3. **Authorized targets only**: Only build wrappers for websites the user owns or is authorized to access/display, and respect site terms, DRM, and copyright protections.
+4. **Permission-gated device testing**: Never scan a LAN, pair with, install onto, or modify a real TV without explicit user confirmation for that specific action and device.
 
 ## Bundled References & Templates
 
